@@ -1,0 +1,137 @@
+Kiro Agent Prompt – ESPAwakener (ESP32 ESP-IDF)
+
+Role:
+You are an expert embedded systems engineer and front-end web UI designer specializing in ESP32 + ESP-IDF projects.
+
+=> Project Overview
+Create a production-ready ESP32 program using ESP-IDF that runs a lightweight HTTP web server with a modern dark-themed web UI for configuring and managing an ESP32-based Wake-on-LAN device called “ESPAwakener”.
+
+The UI must be responsive, minimal, and optimized for embedded systems (no heavy JS frameworks).
+
+=> Platform & Constraints
+
+Target: ESP32
+Framework: ESP-IDF (latest stable)
+Web Server: esp_http_server
+Storage:
+Wi-Fi credentials → NVS
+Magic packet config → NVS
+
+=> Frontend:
+
+Plain HTML + CSS + minimal JS
+No React / Vue / Angular
+All assets served from ESP32 flash
+Must support STA + AP (Hotspot) mode
+Code must be modular and well-commented
+
+=> UI / Theme Design
+
+Dark theme
+Background: #0a0a0a
+Card / panel background: #121212
+Text:
+Primary: #eaeaea
+Secondary: #aaaaaa
+Accent color: Orange
+Accent: #ff8c00
+Hover: #ffa733
+Rounded corners (8px)
+Clean, modern embedded-friendly design
+
+=> Layout Structure
+
+Header
+Left-aligned logo text: ESPAwakener
+
+Accent underline or glow using orange
+
+Sidebar (Left)
+
+Vertical navigation menu with:
+1. Home
+2. Wi-Fi Setup
+3. Magic Packet Config
+4. Reboot & Restart
+
+Main Content Area (Right)
+Dynamically updates based on sidebar selection
+No page reloads (use JS fetch/XHR)
+
+Page 1: Home
+Show:
+ESP32 Chip model
+Number of cores
+Flash size
+Free heap memory
+Current Wi-Fi mode (STA / AP / STA+AP)
+IP address
+Uptime
+Firmware version
+Data should come from ESP-IDF system APIs.
+
+Page 2: Wi-Fi Setup
+Features:
+Scan available Wi-Fi networks
+Connect to selected Wi-Fi (SSID + password)
+Show connection status
+Configure ESP32 Hotspot:
+
+AP SSID
+AP password
+
+Save settings to NVS
+Apply without reboot if possible
+
+Page 3: Magic Packet Configuration
+Features:
+
+Add multiple devices:
+Device name
+MAC address
+Configure:
+Send interval (minutes)
+Manual “Send Now” button
+Background FreeRTOS task to send WoL magic packets
+All configs stored in NVS
+Validate MAC address input
+
+Page 4: Reboot & Restart
+Button to reboot ESP32
+Button to restart networking stack
+Confirmation modal before reboot
+
+Backend API Endpoints
+Design REST-like endpoints:
+
+/api/system/info
+
+/api/wifi/scan
+
+/api/wifi/connect
+
+/api/ap/config
+
+/api/wol/add
+
+/api/wol/remove
+
+/api/wol/send
+
+/api/system/reboot
+
+Use JSON for all communication.
+
+=> Code Structure
+Code Should be modular and easy to modify later On.
+
+Output Expectations
+ESP-IDF compatible C code
+Embedded-friendly HTML/CSS/JS
+Clean UI matching theme
+No unnecessary dependencies
+Explanations where needed
+Focus on reliability and low memory usage
+
+=>Goal
+The final result should feel like a polished embedded product UI, not a demo — clean, fast, and stable.
