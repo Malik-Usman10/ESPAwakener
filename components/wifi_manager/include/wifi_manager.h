@@ -25,6 +25,7 @@ extern "C" {
 #define WIFI_SSID_MAX_LEN       32
 #define WIFI_PASS_MAX_LEN       64
 #define WIFI_SCAN_MAX_AP        20
+#define WIFI_RECONNECT_DELAY_MS    5000
 #define WIFI_AP_PASS_MIN_LEN    8
 
 /*******************************************************************************

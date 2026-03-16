@@ -15,6 +15,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/event_groups.h"
+#include "esp_timer.h"
 #include <string.h>
 
 static const char *TAG = "wifi_manager";
@@ -37,7 +38,9 @@ static esp_netif_t *s_ap_netif = NULL;
 /* Connection state */
 static wifi_error_t s_last_error = WIFI_ERR_NONE;
 static int s_retry_count = 0;
-static const int MAX_RETRY = 5;
+
+/* Timer for reconnection retries */
+static esp_timer_handle_t s_reconnect_timer = NULL;
 
 /* Default AP configuration */
 #define DEFAULT_AP_SSID     "ESPAwakener-AP"
@@ -62,14 +65,16 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
                 wifi_event_sta_disconnected_t *event = 
                     (wifi_event_sta_disconnected_t *)event_data;
                 ESP_LOGW(TAG, "Disconnected from AP, reason: %d", event->reason);
+                s_last_error = WIFI_ERR_CONNECTION_TIMEOUT;
                 
-                if (s_retry_count < MAX_RETRY) {
-                    esp_wifi_connect();
+                /* Schedule reconnection attempt with delay if not already scheduled */
+                if (s_reconnect_timer) {
                     s_retry_count++;
-                    ESP_LOGI(TAG, "Retrying connection (%d/%d)", s_retry_count, MAX_RETRY);
+                    ESP_LOGI(TAG, "Retrying connection in %d ms (attempt %d)", WIFI_RECONNECT_DELAY_MS, s_retry_count);
+                    esp_timer_start_once(s_reconnect_timer, WIFI_RECONNECT_DELAY_MS * 1000);
                 } else {
-                    xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
-                    s_last_error = WIFI_ERR_CONNECTION_TIMEOUT;
+                    /* Fallback to immediate reconnect if timer initialization failed */
+                    esp_wifi_connect();
                 }
                 break;
             }
@@ -99,9 +104,25 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
             ESP_LOGI(TAG, "Got IP: " IPSTR, IP2STR(&event->ip_info.ip));
             s_retry_count = 0;
             s_last_error = WIFI_ERR_NONE;
+            
+            /* Stop any pending reconnection timer */
+            if (s_reconnect_timer) {
+                esp_timer_stop(s_reconnect_timer);
+            }
+            
             xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
         }
     }
+}
+
+/*******************************************************************************
+ * Timer Callbacks
+ ******************************************************************************/
+
+static void wifi_reconnect_timer_callback(void* arg)
+{
+    ESP_LOGI(TAG, "Executing scheduled reconnection attempt...");
+    esp_wifi_connect();
 }
 
 /*******************************************************************************
@@ -117,6 +138,17 @@ esp_err_t wifi_manager_init(void)
     if (s_wifi_event_group == NULL) {
         ESP_LOGE(TAG, "Failed to create event group");
         return ESP_ERR_NO_MEM;
+    }
+
+    /* Create reconnection timer */
+    const esp_timer_create_args_t reconnect_timer_args = {
+        .callback = &wifi_reconnect_timer_callback,
+        .name = "wifi_reconnect"
+    };
+    ret = esp_timer_create(&reconnect_timer_args, &s_reconnect_timer);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to create reconnect timer: %s", esp_err_to_name(ret));
+        /* We continue, but reconnection delay won't work properly */
     }
 
     /* Initialize TCP/IP stack */
