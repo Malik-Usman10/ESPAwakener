@@ -339,7 +339,7 @@ esp_err_t wifi_connect_sta(const char *ssid, const char *password)
         strncpy((char *)sta_config.sta.password, password, 
                 sizeof(sta_config.sta.password) - 1);
     }
-    sta_config.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
+    sta_config.sta.threshold.authmode = WIFI_AUTH_OPEN;
 
     esp_err_t ret = esp_wifi_set_config(WIFI_IF_STA, &sta_config);
     if (ret != ESP_OK) {

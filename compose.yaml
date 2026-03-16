@@ -1,0 +1,12 @@
+---
+services:
+  esp-idf:
+    image: espressif/idf:latest
+    container_name: esp-idf
+    working_dir: /project
+    volumes:
+      - .:/project
+    devices:
+      - /dev/ttyUSB0:/dev/ttyUSB0
+    privileged: true
+    tty: true
